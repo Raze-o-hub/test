@@ -1,0 +1,985 @@
+local placeId = game.PlaceId
+
+local placeIds = {
+    [100744519298647] = true,
+    [136683944064056] = true,
+    [127316980657672] = true,
+    [70768610276749] = true,
+    [113963744934619] = true,
+    [130426042808804] = true,
+    [132561514935233] = true,
+    [81100481912247] = true,
+    [73912821025828] = true
+}
+
+if placeIds[placeId] then
+    print("อยู่ในลิสต์")
+else 
+	game.Players.LocalPlayer:Kick("Script Not Support")
+    return -- หยุดสคริปต์
+end
+
+repeat wait(.5) until game:IsLoaded() and placeIds[placeId]
+
+local RS = game:GetService("ReplicatedStorage")
+local LP = game:GetService("Players").LocalPlayer
+local VIM = game:GetService("VirtualInputManager")
+
+-- VIM:SendKeyEvent(true, Enum.KeyCode.W, false, game)   -- กด
+-- task.wait(0.1)
+-- VIM:SendKeyEvent(false, Enum.KeyCode.W, false, game)  -- ปล่อย
+
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            if game:GetService("Players").LocalPlayer.Character.Head.BillboardGui.Display.Text then
+                game:GetService("Players").LocalPlayer.Character.Head.BillboardGui.Display.Text = "Raze Hub"
+            end
+        end)
+    end
+end)
+
+
+local F = {}
+local S = {}
+local R = {
+    attack = {"BridgeNet2", "dataRemoteEvent"}
+}
+
+S.AutoMob = false
+S.Attack = false
+S.AutoAttack = false
+S.AutoSkill = false
+S.DistanceMob = 14
+S.CachedRemotes = {}
+S.FarmSelectmode = "Above"
+S.WeaponSelect = "King Ripper"
+S.SlotSelect = "Slot1"
+S.SpinSelect = "NormalSpin"
+local BodyVe = {}
+
+-- part = Instance.new("Part")
+-- part.Size = Vector3.new(4, 0.1, 4)
+-- part.Name = "PartBelow"
+-- part.Parent = Workspace
+-- part.Transparency = 1
+
+
+function BodyVe:on()
+    local Players = game:GetService("Players")
+    local player = Players.LocalPlayer
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+
+    if not (hrp:FindFirstChild("BodyVelocity") or hrp:FindFirstChild("BodyGyro")) then
+        local BG = Instance.new("BodyGyro")
+        local BV = Instance.new("BodyVelocity")
+
+        BG.P = 9e4
+        BG.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+        BG.CFrame = hrp.CFrame
+        BG.Parent = hrp
+
+        BV.Velocity = Vector3.new(0, 0, 0)
+        BV.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+        BV.Parent = hrp
+    end
+end
+
+
+function BodyVe:off()
+    local Players = game:GetService("Players")
+    local player = Players.LocalPlayer
+    local char = player.Character
+    if not char then return end
+
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local bg = hrp:FindFirstChild("BodyGyro")
+    local bv = hrp:FindFirstChild("BodyVelocity")
+
+    if bg then bg:Destroy() end
+    if bv then bv:Destroy() end
+end
+
+F.WalkPathWait = function(base, t, ...)
+    local path = {...}
+    local key = table.concat(path, ".")
+    
+    -- Check cache first
+    if S.CachedRemotes[key] then
+        local ok, valid = pcall(function()
+            return S.CachedRemotes[key].Parent ~= nil
+        end)
+        if ok and valid then
+            return S.CachedRemotes[key]
+        end
+        S.CachedRemotes[key] = nil
+    end
+    
+    -- Walk path
+    local cur = base
+    for _, seg in ipairs(path) do
+        if not cur then return nil end
+        cur = cur:WaitForChild(seg, t)
+    end
+    
+    -- Cache result
+    if cur then
+        S.CachedRemotes[key] = cur
+    end
+    
+    return cur
+end
+
+function getChar()
+    local char = game.Players.LocalPlayer.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then
+        char = game.Players.LocalPlayer.CharacterAdded:Wait()
+        -- รอให้ HRP โหลดด้วย
+        char:WaitForChild("HumanoidRootPart")
+        char:WaitForChild("Humanoid")
+    end
+    return char
+end
+
+-- attack function
+-- F.WalkPathWait(RS, 1, unpack(R.attack)):FireServer({{state = Enum.HumanoidStateType.Running, hitcount = 2}, "\f"})
+-- F.WalkPathWait(RS, 1, unpack(R.attack)):FireServer({{state = Enum.HumanoidStateType.Running, hitcount = 3}, "\f"})
+
+F.Attack = function()
+    F.WalkPathWait(RS, 1, unpack(R.attack)):FireServer({{state = Enum.HumanoidStateType.Running, hitcount = 3}, "\f"})
+    -- game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{state = Enum.HumanoidStateType.Running, hitcount = 3}, "\f"})
+    -- task.wait(0.1)
+    -- game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{state = Enum.HumanoidStateType.Running, hitcount = 3}, "\f"})
+end
+
+
+task.spawn(function()
+	while task.wait(0.1) do 
+		local result, err = pcall(function()
+			if S.AutoMob then
+                local bossFolder = workspace:FindFirstChild("Boss")
+                if bossFolder then
+                    if bossFolder:FindFirstChild("Boss") then
+                        boss = bossFolder:FindFirstChild("Boss")
+                    elseif bossFolder:FindFirstChild("Restless Gambler") then
+                        boss = bossFolder:FindFirstChild("Restless Gambler")
+                    end
+                    if (boss and game.GetAttribute(boss , "Spawn")) or (boss and game.GetAttribute(boss, "Spawn")) then
+                            local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                            repeat
+                                local tarpart = boss:FindFirstChild("Union") or boss.Head:FindFirstChild("Cube.002") or boss.Head
+                                if game.GetAttribute(boss, "Busy") or game.GetAttribute(boss, "Skill1") or game.GetAttribute(boss, "AutoRotate") then 
+                                    repeat task.wait()
+                                        local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                                        for _,v in pairs(game:GetService("Workspace").Visuals:GetChildren()) do
+                                            if v.Name == "Part" then
+                                                Plr.HumanoidRootPart.CFrame = CFrame.new(tarpart.Position  + Vector3.new(0, 150, 0))
+                                            else 
+                                                Plr.HumanoidRootPart.CFrame = CFrame.new(Vector3.new(0, 150, 0))
+                                            end
+                                        end
+                                    until S.AutoMob == false or v.Humanoid.Health <= 0 or game.GetAttribute(boss, "Busy") == false or game.GetAttribute(boss, "Skill1") == false or game.GetAttribute(boss, "AutoRotate") == false or game.GetAttribute(boss, "Skill3")
+                                end
+                                if not (Plr.HumanoidRootPart:FindFirstChild("BodyVelocity") or Plr:FindFirstChild("BodyGyro")) then
+                                    BodyVe:on()
+                                end
+                                
+                                S.Attack = true
+                                if S.FarmSelectmode == "Above" then
+                                    Plr.HumanoidRootPart.CFrame = CFrame.new(tarpart.Position  + Vector3.new(0, S.DistanceMob, 0), tarpart.Position)
+                                elseif S.FarmSelectmode == "Below" then
+                                    Plr.HumanoidRootPart.CFrame = CFrame.new(tarpart.Position + Vector3.new(0, -(S.DistanceMob), 0), tarpart.Position)
+                                elseif S.FarmSelectmode == "Before" then
+                                    Plr.HumanoidRootPart.CFrame = CFrame.new(tarpart.Position + Vector3.new((S.DistanceMob), 0, 0), tarpart.Position)
+                                elseif S.FarmSelectmode == "Behind" then
+                                    Plr.HumanoidRootPart.CFrame = CFrame.new(tarpart.Position + Vector3.new(-(S.DistanceMob), 0, 0), tarpart.Position)
+                                end
+                                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({"WebRemove", "\028"})
+                                task.wait()
+                                --Plr.HumanoidRootPart.CFrame = CF1_mob
+                                -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(CF_mob, v.HumanoidRootPart.CFrame) 
+                            until game.Players.LocalPlayer.Character.Humanoid.Health <= 0 or S.AutoMob == false or boss.Humanoid.Health <= 0 
+                    else
+						if not (game:GetService("Workspace"):FindFirstChild("NPCs")) then return end
+                        if not (#game:GetService("Workspace").NPCs:GetChildren() > 0) then return end
+                        for i, v in pairs(game:GetService("Workspace"):FindFirstChild("NPCs"):GetChildren()) do
+                            if game.GetAttribute(v, "Skill3") == true or game.GetAttribute(v, "Skill1") == true then
+                                repeat task.wait()
+                                    local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                                    Plr.HumanoidRootPart.Position = game:GetService("Workspace").Spawn.Position + Vector3.new(0, 50, 0)
+
+                                until game.Players.LocalPlayer.Character.Humanoid.Health <= 0 or game.GetAttribute(v, "Skill3") == false or game.GetAttribute(v, "Skill1") == false
+                            end
+                            if v:FindFirstChild("HumanoidRootPart") and v:FindFirstChild("Humanoid") then
+                                if v.Humanoid.Health > 0 then 
+                                    local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                                    repeat
+										if not (Plr.HumanoidRootPart:FindFirstChild("BodyVelocity") or Plr:FindFirstChild("BodyGyro")) then
+                                            BodyVe:on()
+                                        end
+                                        if game.GetAttribute(v, "Skill3") == true or game.GetAttribute(v, "Skill1") == true then
+											repeat
+                                                S.Attack = false
+												local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+												Plr.HumanoidRootPart.CFrame = CFrame.new(game:GetService("Workspace").Spawn.Position  + Vector3.new(0, 100, 0))
+												task.wait(.2)
+											until game.GetAttribute(v, "Skill3") == false or game.GetAttribute(v, "Skill1") == false
+										end
+                                        
+                                        S.Attack = true
+                                        local head = v:FindFirstChild("Head") or v:FindFirstChild("HeadPart")
+                                        
+                                        if S.FarmSelectmode == "Above" then
+                                            Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position  + Vector3.new(0, S.DistanceMob, 0), head.Position)
+                                        elseif S.FarmSelectmode == "Below" then
+                                            Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new(0, -(S.DistanceMob), 0), head.Position)
+                                        elseif S.FarmSelectmode == "Before" then
+                                            Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new((S.DistanceMob), 0, 0), head.Position)
+                                        elseif S.FarmSelectmode == "Behind" then
+                                            Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new(-(S.DistanceMob), 0, 0), head.Position)
+                                        end
+                                        game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({"WebRemove", "\028"})
+                                        task.wait()
+                                        --Plr.HumanoidRootPart.CFrame = CF1_mob
+                                        -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                        -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                        -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(CF_mob, v.HumanoidRootPart.CFrame) 
+                                    until game.Players.LocalPlayer.Character.Humanoid.Health <= 0 or S.AutoMob == false or v.Humanoid.Health <= 0
+									if game.Players.LocalPlayer.Character.Humanoid.Health <= 0 then
+										S.AutoMob = false
+										task.wait(3)
+										S.AutoMob = true
+									end
+                                
+                                else
+                                    S.Attack = false
+                                --     local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                                --     local npcs = game:GetService("Workspace").NPCs
+                                --     Plr.HumanoidRootPart.CFrame = CFrame.new(game:GetService("Workspace").Spawn.Position + Vector3.new(0, 5, 0))
+                                end
+                            
+                            end
+                        end
+                    end
+                else
+					if not (game:GetService("Workspace"):FindFirstChild("NPCs")) then return end
+                    if not (#game:GetService("Workspace").NPCs:GetChildren() > 0) then return end
+                    for i, v in pairs(game:GetService("Workspace"):FindFirstChild("NPCs"):GetChildren()) do
+                        
+                        if v:FindFirstChild("HumanoidRootPart") and v:FindFirstChild("Humanoid") then
+                            if v.Humanoid.Health > 0 then
+                                local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                                repeat
+									if not (Plr.HumanoidRootPart:FindFirstChild("BodyVelocity") or Plr:FindFirstChild("BodyGyro")) then
+                                        BodyVe:on()
+                                    end
+									if game.GetAttribute(v, "Skill3") == true or game.GetAttribute(v, "Skill1") == true then
+									 	repeat
+                                            S.Attack = false
+											local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+											Plr.HumanoidRootPart.CFrame = CFrame.new(game:GetService("Workspace").Spawn.Position  + Vector3.new(0, 100, 0))
+											task.wait(.2)
+										until game.GetAttribute(v, "Skill3") == false or game.GetAttribute(v, "Skill1") == false
+									end
+                                    
+                                    S.Attack = true
+                                    local head = v:FindFirstChild("Head") or v:FindFirstChild("HeadPart")
+                                    
+                                    if S.FarmSelectmode == "Above" then
+                                        Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position  + Vector3.new(0, S.DistanceMob, 0), head.Position)
+                                    elseif S.FarmSelectmode == "Below" then
+                                        Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new(0, -(S.DistanceMob), 0), head.Position)
+                                    elseif S.FarmSelectmode == "Before" then
+                                        Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new((S.DistanceMob), 0, 0), head.Position)
+                                    elseif S.FarmSelectmode == "Behind" then
+                                        Plr.HumanoidRootPart.CFrame = CFrame.new(head.Position + Vector3.new(-(S.DistanceMob), 0, 0), head.Position)
+                                    end
+                                    game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({"WebRemove", "\028"})
+                                    task.wait()
+                                    --Plr.HumanoidRootPart.CFrame = CF1_mob
+                                    -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                    -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CF_mob
+                                    -- game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(CF_mob, v.HumanoidRootPart.CFrame) 
+                                until game.Players.LocalPlayer.Character.Humanoid.Health <= 0 or S.AutoMob == false or v.Humanoid.Health <= 0
+								if game.Players.LocalPlayer.Character.Humanoid.Health <= 0 then
+									S.AutoMob = false
+									task.wait(3)
+									S.AutoMob = true
+								end
+                            else
+                                S.Attack = false
+                            --     local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                            --     Plr.HumanoidRootPart.Position = game:GetService("Workspace").Spawn.Position + Vector3.new(0, 5, 0)
+                            end
+                        
+                        end
+                    end
+                end
+			end
+		end)
+        if err then
+            print(err)
+        end
+	end
+end)
+
+-- task.spawn(function()
+--     game:GetService("RunService").Heartbeat:Connect(function()
+--         local Players = game:GetService("Players")
+--         local player = Players.LocalPlayer
+--         if S.AutoMob then
+--             pcall(function()
+--                 if game:GetService("Players").LocalPlayer.Character:FindFirstChild("Humanoid") then
+--                     setfflag("HumanoidParallelRemoveNoPhysics", "False")
+--                     setfflag("HumanoidParallelRemoveNoPhysicsNoSimulate2", "False")
+--                     game:GetService("Players").LocalPlayer.Character.Humanoid:ChangeState(11)
+--                 end
+--             end)
+--         end
+--     end)
+-- end)
+
+task.spawn(function()
+    while task.wait(0.1) do
+        pcall(function()
+            if S.AutoAttack and S.Attack and S.AutoMob then
+                for _, key in ipairs(S.M1Select) do
+                    local hitcount = ({["1"]=2,["2"]=3,["3"]=4})[key]
+                    if hitcount then
+                        F.WalkPathWait(RS, 1, unpack(R.attack)):FireServer({{state = Enum.HumanoidStateType.Freefall, hitcount = hitcount}, "\f"})
+                    end
+                    task.wait(.1)
+                end
+            end
+        end)
+            pcall(function()
+            if S.AutoSkill and S.Attack then
+                for _, key in ipairs(S.SkillSelect) do
+                    for _, v in pairs(game:GetService("Players").LocalPlayer.PlayerGui.ScreenGuiIngame.UltFrame.SkillBar:GetChildren()) do
+                        if v:FindFirstChild("ImageLabel") then
+                            local num = tonumber(v:FindFirstChild("Number").ContentText)
+                            local keyMap = {One=1, Two=2, Three=3}
+                            if num == keyMap[key] then
+                                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({Enum.KeyCode[key], "\026"})
+                            end
+                            task.wait()
+                        end
+                    end
+                    for _, v in pairs(game:GetService("Players").LocalPlayer.PlayerGui.ScreenGuiIngame.UltFrame:GetChildren()) do
+                        if v:IsA("Frame") and v.Name ~= "SkillBar" then
+                            local ultText = v:FindFirstChild("UltimateText")
+                            local cooldown = v:FindFirstChild("Cooldown")
+
+                            if key == "F" then
+                                if ultText and cooldown then
+                                    if tostring(ultText.ContentText) == "F" and not cooldown.Visible then
+                                        game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({Enum.KeyCode.F, "\026"})
+                                    end
+                                end
+                            end
+
+                            if key == "X" then
+                                local keybind = v:FindFirstChild("Keybind")
+                                if keybind and cooldown then
+                                    if keybind.ContentText == "X" and not cooldown.Visible and ultText and ultText.Text ~= "None" then
+                                        game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({Enum.KeyCode.X, "\026"})
+                                    end
+                                end
+                            end
+
+                        end
+                    end
+                end
+                    task.wait(0.1)
+            end
+            end)
+                 
+    end
+end)
+
+
+-- task.spawn(function()
+-- 	while true do task.wait(0)
+-- 		pcall(function()
+-- 			if S.Attack then
+-- 				F.Attack()
+-- 			end
+-- 		end)
+-- 	end
+-- end)
+
+task.spawn(function()
+    local sent = false
+    local player = game.Players.LocalPlayer
+    local gui = player:WaitForChild("PlayerGui")
+
+    while true do 
+        task.wait(1)
+        pcall(function()
+		local sent = false
+            local endScreen1 = gui:FindFirstChild("EndScreen")
+
+			if S.Retry then
+                if endScreen1 and not sent then
+                    sent = true
+                    game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({1, ")"})
+                elseif not endScreen then
+                    sent = false -- รีเซ็ต
+                end
+            end
+        end)
+    end
+end)
+
+
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            if S.AutoAwaken then
+                local va = game:GetService("Players").LocalPlayer.Awakening
+                if va.Value >= 200 then
+                    local shadow = workspace:WaitForChild("Visuals"):WaitForChild("Shadow")
+                    local Plr = game:GetService("Players").localPlayer.Character or game:GetService("Players").localPlayer.CharacterAdded:Wait()
+                    repeat
+                        S.AutoMob = false
+                        S.Attack = false
+                        BodyVe:off()
+                        
+                        -- Plr.HumanoidRootPart.CFrame = CFrame.new(game:GetService("Workspace").Spawn.Position + Vector3.new(0, 0, 0))
+                        VIM:SendKeyEvent(true, Enum.KeyCode.G, false, game)   -- กด
+                        VIM:SendKeyEvent(false, Enum.KeyCode.G, false, game)  -- ปล่อย
+                        game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({[2] = "&"})
+                        
+                        -- if game:GetService("Players").LocalPlayer.Character.Awakening == true then
+                        --     va = 0
+                        -- end
+
+                        task.wait(0.1)
+                    until game.GetAttribute(game:GetService("Players").LocalPlayer.Character, "Awakening") == true or va.Value <= 10 or S.AutoAwaken == false
+                    S.AutoMob = true
+                end
+            end
+        end)
+    end
+end)
+
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            if S.AutoSpin then
+                if game:GetService("Players").LocalPlayer.PlayerGui.Spin.Slots.ScrollingFrame:FindFirstChild(S.SlotSelect).TextLabel.Text ~= S.WeaponSelect then
+                    game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({S.SlotSelect, "\031"})
+                    task.wait(0.1)
+                    game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({S.SpinSelect, "\027"})
+                    task.wait(0.5)
+                end
+            end
+        end)
+    end
+end)
+
+local cloneref = (cloneref or clonereference or function(instance)
+	return instance
+end)
+local ReplicatedStorage = cloneref(game:GetService("ReplicatedStorage"))
+local HttpService = cloneref(game:GetService("HttpService"))
+
+local WindUI
+
+do
+	local ok, result = pcall(function()
+		return require("./src/Init")
+	end)
+
+	if ok then
+		WindUI = result
+	else
+		if cloneref(game:GetService("RunService")):IsStudio() then
+			WindUI = require(cloneref(ReplicatedStorage:WaitForChild("WindUI"):WaitForChild("Init")))
+		else
+			WindUI =
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+		end
+	end
+end
+
+--[[
+
+WindUI.Creator.AddIcons("solar", {
+    ["CheckSquareBold"] = "rbxassetid://132438947521974",
+    ["CursorSquareBold"] = "rbxassetid://120306472146156",
+    ["FileTextBold"] = "rbxassetid://89294979831077",
+    ["FolderWithFilesBold"] = "rbxassetid://74631950400584",
+    ["HamburgerMenuBold"] = "rbxassetid://134384554225463",
+    ["Home2Bold"] = "rbxassetid://92190299966310",
+    ["InfoSquareBold"] = "rbxassetid://119096461016615",
+    ["PasswordMinimalisticInputBold"] = "rbxassetid://109919668957167",
+    ["SolarSquareTransferHorizontalBold"] = "rbxassetid://125444491429160",
+})--]]
+
+function createPopup()
+	return WindUI:Popup({
+		Title = "Welcome to the WindUI!",
+		Icon = "bird",
+		Content = "Hello!",
+		Buttons = {
+			{
+				Title = "Hahaha",
+				Icon = "bird",
+				Variant = "Tertiary",
+			},
+			{
+				Title = "Hahaha",
+				Icon = "bird",
+				Variant = "Tertiary",
+			},
+			{
+				Title = "Hahaha",
+				Icon = "bird",
+				Variant = "Tertiary",
+			},
+		},
+	})
+end
+
+-- */  Window  /* --
+local Window = WindUI:CreateWindow({
+	Title = "Raze hub  |  Anime Final Quest",
+	--Author = "by .ftgs • Footagesus",
+	Folder = "Razehub",
+	Icon = "solar:folder-2-bold-duotone",
+	-- Theme = "Mellowsi",
+	--IconSize = 22*2,
+	NewElements = true,
+	Size = UDim2.fromOffset(400,250),
+    Transparent = true,
+    ToggleKey = Enum.KeyCode.V,
+
+	HideSearchBar = false,
+
+	OpenButton = {
+		Title = "Open Raze hub UI", -- can be changed
+		CornerRadius = UDim.new(1, 0), -- fully rounded
+		StrokeThickness = 3, -- removing outline
+		Enabled = true, -- enable or disable openbutton
+		Draggable = true,
+		OnlyMobile = false,
+		Scale = 0.8,
+
+		Color = ColorSequence.new( -- gradient
+			Color3.fromHex("#30FF6A"),
+			Color3.fromHex("#e7ff2f")
+		),
+	},
+	Topbar = {
+		Height = 44,
+		ButtonsType = "Mac", -- Default or Mac
+	},
+})
+
+--createPopup()
+
+Window:SetUIScale(1)
+
+-- */  Tags  /* --
+do
+	Window:Tag({
+		Title = "v" .. "1.0.0",
+		Icon = "github",
+		Color = Color3.fromHex("#1c1c1c"),
+		Border = true,
+	})
+end
+
+-- */  Colors  /* --
+local Purple = Color3.fromHex("#7775F2")
+local Yellow = Color3.fromHex("#ECA201")
+local Green = Color3.fromHex("#10C550")
+local Grey = Color3.fromHex("#83889E")
+local Blue = Color3.fromHex("#257AF7")
+local Red = Color3.fromHex("#EF4F1D")
+
+
+-- */  Main Tab  /* --
+local MainTab = Window:Tab({
+    Title = "Auto Farm",
+    Icon = "solar:home-2-bold",
+    IconColor = Color3.fromHex("#10C550"),
+    IconShape = "Square",
+    Border = true
+})
+
+MainTab:Select()
+MainTab:Section({ Title = "Farm Settings" })
+
+local raid_list = {
+    "Summon Gate",
+    "Summon Station - 1",
+    "Summon Station - 2",
+    "Statue's Cave",
+    "School Domain",
+	"Metro Domain - 1",
+    "Cracker Land",
+	"Fight Club"
+}
+
+local raid_Difficulty_list = {
+    "NORMAL",
+    "HARD",
+    "NIGHTMARE"
+}
+
+MainTab:Dropdown({
+    Title = "Select Raid",
+    Flag = "SelectRaid",
+    Values = raid_list,
+    Value = 1,
+    Callback = function(selectedValue)
+        S.RaidSelect = table.find(raid_list, selectedValue)
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Dropdown({
+    Title = "Select Raid Difficulty",
+    Flag = "SelectRaidDifficulty",
+    Values = raid_Difficulty_list,
+    Value = 1,
+    Callback = function(selectedValue)
+        S.RaidSelectDifficulty = table.find(raid_Difficulty_list, selectedValue)
+    end,
+})
+
+MainTab:Space()
+
+local Farmmode = {
+    "Above",
+    "Below",
+    "Before",
+    "Behind"
+}
+
+MainTab:Dropdown({
+    Title = "Farm Mode",
+    Flag = "FarmMode",
+    Values = Farmmode,
+    Value = 1,
+    Callback = function(selectedValue)
+        S.FarmSelectmode = selectedValue
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoStart",
+    Title = "Auto Start Raid",
+    Desc = "",
+    Value = false,
+    Callback = function(state)
+        if state then
+            for _,v in pairs(game:GetService("Workspace").Teleports:GetChildren()) do
+                if not game.GetAttribute(v, "Diff") then
+                    local Plr = game:GetService("Players").localPlayer.Character or getChar()
+                    Plr.HumanoidRootPart.CFrame = CFrame.new(v.Collision.Position + Vector3.new(0, 0, -2), v.Collision.Position)
+                end
+            end
+            task.wait(0.1)
+            if S.RaidSelect == 5 then
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "CurseRealm", 1, S.RaidSelectDifficulty, false, true }, " " })
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "CurseRealm", 1, S.RaidSelectDifficulty, false, true }, " " })
+			elseif S.RaidSelect == 6 then
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "CurseRealm", 2, S.RaidSelectDifficulty, false, true }, " " })
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "CurseRealm", 2, S.RaidSelectDifficulty, false, true }, " " })
+            elseif S.RaidSelect == 7 then
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Raid", 1, S.RaidSelectDifficulty, false, true }, " " })
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Raid", 1, S.RaidSelectDifficulty, false, true }, " " })
+			elseif S.RaidSelect == 8 then
+				game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Raid", 2, S.RaidSelectDifficulty, false, true }, " " })
+				game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Raid", 2, S.RaidSelectDifficulty, false, true }, " " })
+            else
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Default", S.RaidSelect, S.RaidSelectDifficulty, false, true }, " " })
+                game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Play", 1, "Default", S.RaidSelect, S.RaidSelectDifficulty, false, true }, " " })
+            end
+        else
+            game:GetService("ReplicatedStorage").BridgeNet2.dataRemoteEvent:FireServer({{"Leave"}, " "})
+        end
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoFarm",
+    Title = "Auto Farm Mob",
+    Desc = "",
+    Value = false,
+    Callback = function(state)
+        S.AutoMob = state
+        S.Attack = state
+        if state then BodyVe:on() else BodyVe:off() end
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoAwaken",
+    Title = "Auto Awaken",
+    Value = false,
+    Callback = function(state)
+        S.AutoAwaken = state
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoRePlay",
+    Title = "Auto RePlay",
+    Desc = "",
+    Value = false,
+    Callback = function(state)
+        S.Retry = state
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Slider({
+    Flag = "FarmDistance",
+    Title = "Farm Distance",
+    Desc = "",
+    Step = 1,
+    Width = 180,
+    IsTooltip = true,
+    IsTextbox = true,
+    Value = { Min = 5, Max = 50, Default = 14 },
+    Callback = function(value)
+        S.DistanceMob = value
+    end,
+})
+
+MainTab:Space()
+
+local M1_list = {
+    "1",
+    "2",
+    "3"
+}
+
+MainTab:Dropdown({
+    Title = "M1 Mode Select",
+    Flag = "M1ModeSelect",
+    Values = M1_list,
+    Value = {"2"},
+    AllowNone = true,
+    Multi = true,
+    Callback = function(selectedValue)
+        S.M1Select = selectedValue
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoAttack",
+    Title = "Auto Attack",
+    Desc = "",
+    Value = false,
+    Callback = function(state)
+        S.AutoAttack = state
+    end,
+})
+
+MainTab:Section({ Title = "Skill Settings" })
+
+local skill_list = {
+    "One",
+    "Two",
+    "Three",
+    "F",
+    "X"
+}
+
+MainTab:Dropdown({
+    Title = "Multi Dropdown",
+    Flag = "SkillSelect",
+    Values = skill_list,
+    Value = {"One", "Two", "Three"},
+    AllowNone = true,
+    Multi = true,
+    Callback = function(selectedValue)
+        S.SkillSelect = selectedValue
+    end,
+})
+
+MainTab:Space()
+
+MainTab:Toggle({
+    Flag = "AutoSkill",
+    Title = "Auto Skill",
+    Desc = "",
+    Value = false,
+    Callback = function(state)
+        S.AutoSkill = state
+    end,
+})
+
+-------   Setting UI -------------
+
+local SettingsTab = Window:Tab({
+    Title = "Settings",
+    Icon = "solar:settings-bold",
+    IconColor = Color3.fromHex("#83889E"),
+    IconShape = "Square",
+    Border = true,
+})
+
+
+SettingsTab:Section({ Title = "Configuration" })
+
+local ConfigManager = Window.ConfigManager
+local CONFIG_NAME = "config"
+
+-- Load Config
+SettingsTab:Button({
+    Title = "Load config",
+    Icon = "refresh-cw",
+    Callback = function()
+        myConfig = ConfigManager:CreateConfig(CONFIG_NAME)
+        isLoading = true
+        if myConfig:Load() then
+            WindUI:Notify({
+                Title = "Loaded",
+                Content = "โหลด config แล้ว",
+                Icon = "check",
+                Duration = 2,
+            })
+        else
+            WindUI:Notify({
+                Title = "Error",
+                Content = "ไม่พบ config",
+                Icon = "x",
+                Duration = 3,
+            })
+        end
+        isLoading = false
+    end,
+})
+
+SettingsTab:Space()
+
+-- Save Config
+SettingsTab:Button({
+    Title = "Save config",
+    Icon = "save",
+    Callback = function()
+        myConfig = ConfigManager:CreateConfig(CONFIG_NAME)
+        myConfig:Save()
+        WindUI:Notify({
+            Title = "Saved",
+            Content = "บันทึก config แล้ว",
+            Icon = "check",
+            Duration = 2,
+        })
+    end,
+})
+
+-- autoload ตอนเริ่ม
+local myConfig = ConfigManager:CreateConfig(CONFIG_NAME)
+isLoading = true
+myConfig:Load()
+isLoading = false
+
+----- ReRollTab --------
+
+-- local RerollTab = Window:Tab({
+--     Title = "Reroll",
+--     Icon = "solar:refresh-bold",
+--     IconColor = Color3.fromHex("#7775F2"),
+--     IconShape = "Square",
+--     Border = true
+-- })
+
+-- RerollTab:Section({ Title = "Reroll Settings" })
+
+-- local SpinList = {
+--     "NormalSpin",
+--     "LuckySpin"
+-- }
+
+-- local Slot = {
+--     "Slot1",
+--     "Slot2",
+--     "Slot3",
+--     "Slot4",
+--     "Slot5"
+-- }
+
+-- local Weapon = {
+--     "King Ripper",
+--     "Hawk Eye",
+--     "Quincy",
+--     "One-Eyed Reaper",
+--     "Umbrella",
+--     "King Of Curses",
+--     "Chainsaw",
+--     "Child Of Sun",
+--     "Legendary Warrior",
+--     "Lawyer"
+
+-- }
+
+-- RerollTab:Dropdown({
+--     Title = "Select Spin",
+--     Values = SpinList,
+--     Value = 1,
+--     --AllowNone = true,
+--     Callback = function(selectedValue)
+--         S.SlotSelect = selectedValue
+--     end,
+-- })
+
+-- RerollTab:Space()
+
+-- RerollTab:Dropdown({
+--     Title = "Select Slot",
+--     Values = Slot,
+--     Value = 1,
+--     --AllowNone = true,
+--     Callback = function(selectedValue)
+--         S.SlotSelect = selectedValue
+--     end,
+-- })
+
+-- RerollTab:Space()
+
+-- RerollTab:Dropdown({
+--     Title = "Select Weapon",
+--     Values = Weapon,
+--     Value = 1,
+--     --AllowNone = true,
+--     Callback = function(selectedValue)
+--         S.WeaponSelect = selectedValue
+--     end,
+-- })
+
+-- RerollTab:Space()
+
+-- RerollTab:Toggle({
+--     Flag = "AutoSpin",
+--     Title = "Auto Spin",
+--     Desc = "",
+--     Value = false,
+--     Callback = function(state)
+--         S.AutoSpin = state
+--     end,
+-- })
+
